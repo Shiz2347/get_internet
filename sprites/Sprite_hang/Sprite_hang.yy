@@ -26,8 +26,8 @@
   "nineSlice":null,
   "origin":9,
   "parent":{
-    "name":"спрайты",
-    "path":"folders/спрайты.yy",
+    "name":"мпрайты гг в платформере",
+    "path":"folders/спрайты/мпрайты гг в платформере.yy",
   },
   "preMultiplyAlpha":false,
   "resourceType":"GMSprite",

@@ -7,29 +7,32 @@ var _key_jump = keyboard_check_pressed(vk_space);
 var _left = keyboard_check(ord("A"));
 var _right = keyboard_check(ord("D"));
 
+// --- УПРАВЛЕНИЕ БЕГОМ И ПРИСЕДОМ ---
+var _key_run = keyboard_check(ord("F")) || keyboard_check(vk_control); // Спринт на F или Ctrl
+var _key_crouch = keyboard_check(vk_lshift);                           // Приседание на удержание Shift
+
 // УПРАВЛЕНИЕ ЗАЦЕПОМ И СХОДОМ
-var _key_grab = keyboard_check(ord("Q")) || keyboard_check(ord("W")) || keyboard_check(ord("E"));
-var _key_release = keyboard_check_pressed(vk_lshift); 
+var _key_grab = keyboard_check(ord("E")) || keyboard_check(ord("Q")) || keyboard_check(ord("W")); // Взаимодействие/зацеп
+var _key_release = keyboard_check_pressed(vk_lshift); // Спрыгнуть с зацепа на нажатие Shift
 
 var _move_x = _right - _left;
 
-var _speed = 12; // Скорость бега
+// ==========================================
+// >>> НАСТРОЙКИ СКОРОСТИ (МЕНЯЙ ЦИФРЫ ТУТ) <<<
+// ==========================================
+var _crouch_speed = 6;   // <--- СКОРОСТЬ В ПРИСЕДЕ (уменьшается)
+var _walk_speed   = 12;  // <--- ОБЫЧНАЯ СКОРОСТЬ ХОДЬБЫ
+var _run_speed    = 19;  // <--- СКОРОСТЬ БЕГА / СПРИНТА (увеличивается)
+var _speed        = _walk_speed; // Текущая скорость (не трогать)
+
 var _jump_power = -20; // Высота обычного прыжка
 var _grv = 1; // Гравитация
 
 // --- НАСТРОЙКИ ДЛЯ ЗАЦЕПОВ ---
-var _hook_jump_power_y = -18; // Сила прыжка с зацепа вверх
-var _hook_jump_power_x = 14;  // Сила отталкивания от зацепа вбок
-
-// НАСТРОЙКА РАДИУСА ЗАЦЕПА (в пикселях)
+var _hook_jump_power_y = -18; 
+var _hook_jump_power_x = 14;  
 var _hook_grab_radius = 80; 
-
-// РАЗНИЦА СМЕЩЕНИЯ ТОЧЕК ORIGIN ТУТ (в пикселях)
-// На сколько опустить игрока при отпускании зацепа, чтобы компенсировать Origin в ногах.
-// Поиграй с этим числом (60, 65, 70, 75), чтобы падение шло идеально из рук!
 var _origin_offset_y = 200; 
-
-// --- РЕДАКТИРУЙ ВЫСОТУ ВЫТАЛКИВАНИЯ ТУТ ---
 var _ladder_exit_impulse = -40; 
 
 // СПИСОК ВСЕХ ТВОИХ ЛЕСТНИЦ И ЗАЦЕПОВ
@@ -39,13 +42,11 @@ var _hook_types = [Object_hook_point];
 var _ladder_inst = noone;
 var _hook_inst = noone;
 
-// Ищем, касается ли игрок лестницы
 for (var i = 0; i < array_length(_ladder_types); i++) {
     var _check = instance_place(x, y, _ladder_types[i]);
     if (_check != noone) { _ladder_inst = _check; break; }
 }
 
-// Поиск зацепа в увеличенном радиусе вокруг игрока
 for (var i = 0; i < array_length(_hook_types); i++) {
     var _nearest_hook = instance_nearest(x, y, _hook_types[i]);
     if (_nearest_hook != noone) {
@@ -62,51 +63,42 @@ for (var i = 0; i < array_length(_hook_types); i++) {
 // ==========================================
 
 if (!variable_instance_exists(id, "grabbed_hook")) { grabbed_hook = noone; }
+if (!variable_instance_exists(id, "is_crouching")) { is_crouching = false; }
 
-// Хватаемся за объект при нажатии Q, W или E
 if (_hook_inst != noone && _key_grab && !is_climbing && grabbed_hook == noone) {
     is_climbing = true;
+    is_crouching = false;
     grabbed_hook = _hook_inst; 
     v_speed = 0;
 }
 
-// Если мы зафиксированы на зацепе
 if (is_climbing && grabbed_hook != noone && instance_exists(grabbed_hook)) {
-    
-    // Сначала разворачиваем персонажа в сторону нажатия кнопок A/D
     if (_move_x != 0) {
         image_xscale = _move_x;
     }
     
-    // Базово фиксируем позицию по центру зацепа
     x = grabbed_hook.x;
     y = grabbed_hook.y;
     
-    // ЕСЛИ СМОТРИТ ВЛЕВО — СДВИГАЕМ ТЕЛО ВПРАВО, ЧТОБЫ РУКА ОСТАЛАСЬ НА КОЛЬЦЕ
     if (image_xscale == -1) {
         x += 37; 
     }
     
-    // --- АНИМАЦИЯ ВИСЕНИЯ ---
     sprite_index = Sprite_hang; 
     image_speed = 1;            
     
-    // СПРЫГНУТЬ ВНИЗ на Shift — мгновенно роняем игрока вниз с учетом разницы Origin
     if (_key_release) {
         is_climbing = false;
         grabbed_hook = noone; 
-        
-        y += _origin_offset_y;      // Сдвигаем координату Y вниз, компенсируя смену точек привязки
-        sprite_index = Sprite_jump; // Включаем спрайт падения (теперь он встанет ровно)
-        v_speed = 1;                // Задаем начальный импульс падения
+        y += _origin_offset_y;      
+        sprite_index = Sprite_jump; 
+        v_speed = 1;                
     }
     
-    // ОТПРЫГНУТЬ (на Пробел)
     if (_key_jump) {
         is_climbing = false;
         grabbed_hook = noone; 
-        
-        y += _origin_offset_y;      // Сдвигаем Y вниз, чтобы прыжок шел визуально из правильной точки
+        y += _origin_offset_y;      
         v_speed = _hook_jump_power_y; 
         
         if (_move_x != 0) {
@@ -115,12 +107,12 @@ if (is_climbing && grabbed_hook != noone && instance_exists(grabbed_hook)) {
         }
     }
 }
-// Логика обычной лестницы
 else if (_ladder_inst != noone) {
     grabbed_hook = noone; 
    
     if (_key_up && !is_climbing) {
         is_climbing = true;
+        is_crouching = false;
         v_speed = 0; 
     }
    
@@ -151,7 +143,6 @@ else if (_ladder_inst != noone) {
             }
         }
        
-        // Спрыгивание с лестницы на Shift
         if (_key_release || (place_meeting(x, y + 1, obj_floor_and_walls) && _key_down)) {
             is_climbing = false;
             image_speed = 1;
@@ -179,7 +170,7 @@ else if (_ladder_inst != noone) {
 
 
 // ==========================================
-// 3. ТВОЙ ОСНОВНОЙ КОД ДВИЖЕНИЯ
+// 3. ОСНОВНОЙ КОД ДВИЖЕНИЯ, ПРИСЕДА И БЕГА
 // ==========================================
 if (!is_climbing) {
     
@@ -192,6 +183,7 @@ if (!is_climbing) {
         
         if (_ladder_below != noone && !place_meeting(x, y, _ladder_below)) {
             is_climbing = true;
+            is_crouching = false;
             y += climb_speed * 2; 
             v_speed = 0;
         }
@@ -224,15 +216,34 @@ if (!is_climbing) {
 
     var _is_on_floor = _is_on_normal_floor || _is_on_oneway || _is_on_ladder_top;
 
-    if (!place_meeting(x + (_move_x * _speed), y, obj_floor_and_walls)) {
-        x += _move_x * _speed;
+    // --- ОПРЕДЕЛЯЕМ РЕЖИМ: ПРИСЕД, БЕГ ИЛИ ХОДЬБА ---
+    is_crouching = (_key_crouch && _is_on_floor); 
+    var _is_running = (_key_run && _move_x != 0 && _is_on_floor && !is_crouching);
+
+    if (is_crouching) {
+        _speed = _crouch_speed; 
+    } else if (_is_running) {
+        _speed = _run_speed;    
+    } else {
+        _speed = _walk_speed;   
     }
+
+    // Движение по X с плотным прижатием к стенам
+    var _hsp = _move_x * _speed;
+    if (place_meeting(x + _hsp, y, obj_floor_and_walls)) {
+        while (!place_meeting(x + sign(_hsp), y, obj_floor_and_walls)) {
+            x += sign(_hsp);
+        }
+        _hsp = 0;
+    }
+    x += _hsp;
 
     v_speed += _grv;
 
     if (_is_on_floor && _key_jump) { 
         v_speed = _jump_power;
         _is_on_floor = false;
+        is_crouching = false;
     }
 
     if (place_meeting(x, y + v_speed, obj_floor_and_walls)) {
@@ -261,15 +272,36 @@ if (!is_climbing) {
 
     y += v_speed;
 
-    image_speed = 1; 
-    
+    // ==========================================
+    // 4. ПЕРЕКЛЮЧЕНИЕ АНИМАЦИЙ
+    // ==========================================
     if (!_is_on_floor) {
+        image_speed = 1;
         sprite_index = Sprite_jump;
     } else {
         if (_move_x != 0) {
-            sprite_index = Sprite_walk;
-            image_xscale = _move_x;      
+            image_xscale = _move_x;
+        }
+        
+        if (is_crouching) {
+            // Если у тебя есть свой спрайт приседа — впиши его имя ниже вместо Sprite_walk:
+            sprite_index = Sprite_crouch; 
+            
+            // Если идёшь на корточках — анимация идёт, если стоишь — замирает на месте!
+            if (_move_x != 0) {
+                image_speed = 1; 
+            } else {
+                image_speed = 0; 
+            }
+        } else if (_move_x != 0) {
+            image_speed = 1;
+            if (_is_running) {
+                sprite_index = Sprite_run; // <-- Замени на имя твоего спрайта бега
+            } else {
+                sprite_index = Sprite_walk;
+            }
         } else {
+            image_speed = 1;
             sprite_index = Sprite_is_standing_still;      
         }
     }
