@@ -1,4 +1,13 @@
 // ==========================================
+// 0. ОСТАНОВКА ИГРОКА ВО ВРЕМЯ ДИАЛОГА
+// ==========================================
+if (instance_exists(Obj_dialogue)) {
+    sprite_index = Sprite_is_standing_still;
+    image_speed = 1;
+    exit;
+}
+
+// ==========================================
 // 1. КНОПКИ УПРАВЛЕНИЯ И НАСТРОЙКИ
 // ==========================================
 var _key_up = keyboard_check(ord("W"));
@@ -288,12 +297,7 @@ if (!is_climbing) {
             sprite_index = Sprite_crouch; 
             
             // Если идёшь на корточках — анимация идёт, если стоишь — замирает на месте!
-            if (_move_x != 0) {
-                image_speed = 1; 
-            } else {
-                image_speed = 0; 
-            }
-        } else if (_move_x != 0) {
+                    } else if (_move_x != 0) {
             image_speed = 1;
             if (_is_running) {
                 sprite_index = Sprite_run; // <-- Замени на имя твоего спрайта бега
@@ -302,7 +306,7 @@ if (!is_climbing) {
             }
         } else {
             image_speed = 1;
-            sprite_index = Sprite_is_standing_still;      
+            sprite_index = Sprite_is_standing_still;
         }
     }
 }

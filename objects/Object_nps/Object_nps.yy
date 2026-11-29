@@ -1,9 +1,11 @@
 {
   "$GMObject":"",
-  "%Name":"Object_box",
-  "eventList":[],
+  "%Name":"Object_nps",
+  "eventList":[
+    {"$GMEvent":"v1","%Name":"","collisionObjectId":null,"eventNum":69,"eventType":9,"isDnD":false,"name":"","resourceType":"GMEvent","resourceVersion":"2.0",},
+  ],
   "managed":true,
-  "name":"Object_box",
+  "name":"Object_nps",
   "overriddenProperties":[],
   "parent":{
     "name":"объекты",
@@ -28,8 +30,8 @@
   "resourceVersion":"2.0",
   "solid":false,
   "spriteId":{
-    "name":"Sprite_box",
-    "path":"sprites/Sprite_box/Sprite_box.yy",
+    "name":"Sprite_is_standing_still",
+    "path":"sprites/Sprite_is_standing_still/Sprite_is_standing_still.yy",
   },
   "spriteMaskId":null,
   "visible":true,
